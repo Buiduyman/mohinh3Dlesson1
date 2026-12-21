@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Interactive Math: Lesson 1 - Linear Equations & Systems (Bilingual EN/VI)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #f0f6fc;
+      user-select: none;
+    }
+    .font-math {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      cursor: grab;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
+    }
+    .interactive-card {
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+    }
+    .interactive-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px -4px rgba(37, 99, 235, 0.16);
+    }
+    .speaking-active {
+      outline: 2.5px solid #2563eb !important;
+      background-color: #eff6ff !important;
+      animation: pulseGlow 1.3s infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
+    }
+    @keyframes soundWave {
+      0%, 100% { height: 5px; }
+      50% { height: 16px; }
+    }
+    .wave-bar {
+      width: 3px;
+      height: 6px;
+      background: #2563eb;
+      border-radius: 9999px;
+      animation: soundWave 0.6s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(241, 245, 249, 0.7);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.65);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.9);
+    }
+
+    .node-badge {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      z-index: 10;
+      transition: transform 0.2s ease, opacity 0.25s ease;
+    }
+    .node-badge:hover {
+      transform: translate(-50%, -55%) scale(1.07);
+      z-index: 20;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- 3D Projected HTML Labels Layer -->
+  <div id="labels-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- Top Header & Prominent Language / Audio Bar -->
+  <header class="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Brand / Lesson Title -->
+    <div onclick="speakSmart(
+           'Lesson 1: Linear Equations and Systems of Linear Equations in Two Variables',
+           'Bài 1: Khái niệm phương trình và hệ hai phương trình bậc nhất hai ẩn',
+           this
+         )"
+         class="cursor-pointer interactive-card pointer-events-auto glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-3 max-w-full lg:max-w-lg">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-blue-600 to-cyan-500 text-white flex items-center justify-center font-black text-base shadow-md shrink-0">
+        3D
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span id="header-badge" class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
+            Lesson 1 • Interactive 3D
+          </span>
+          <span id="header-hint" class="hidden sm:inline-flex items-center gap-1 text-[11px] text-blue-600 font-semibold">
+            🔊 Kích để nghe / Click to listen
+          </span>
+        </div>
+        <h1 id="header-main-title" class="text-xs sm:text-sm font-extrabold text-slate-900 truncate mt-0.5">
+          Linear Equations & Systems of Linear Equations in Two Variables
+        </h1>
+        <p id="header-sub-title" class="text-[11px] font-semibold text-indigo-700 truncate">
+          Bài 1: Khái niệm phương trình và hệ hai phương trình bậc nhất hai ẩn
+        </p>
+      </div>
+    </div>
+
+    <!-- Right Controls: 3-Mode Language Switcher + Audio Controls -->
+    <div class="pointer-events-auto glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 flex-wrap">
+      
+      <!-- 3-MODE LANGUAGE SWITCHER PILL -->
+      <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200" role="group" aria-label="Language Mode">
+        <button id="lang-en" onclick="setLanguageMode('en')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 text-slate-600 hover:text-slate-900">
+          <span>🇬🇧</span><span>English</span>
+        </button>
+        <button id="lang-both" onclick="setLanguageMode('both')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 bg-indigo-600 text-white shadow-sm">
+          <span>🌐</span><span>Song ngữ EN/VI</span>
+        </button>
+        <button id="lang-vi" onclick="setLanguageMode('vi')" class="lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 text-slate-600 hover:text-slate-900">
+          <span>🇻🇳</span><span>Tiếng Việt</span>
+        </button>
+      </div>
+
+      <!-- Live Speaking Equalizer Pill -->
+      <div id="speaking-pill" class="hidden items-center gap-2 px-2.5 py-1 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold">
+        <div class="flex items-center gap-0.5 h-3.5">
+          <span class="wave-bar"></span>
+          <span class="wave-bar"></span>
+          <span class="wave-bar"></span>
+          <span class="wave-bar"></span>
+        </div>
+        <span id="speaking-label" class="max-w-[120px] truncate">Reading...</span>
+        <button onclick="stopSpeech()" title="Dừng đọc / Stop" class="p-0.5 rounded-md hover:bg-blue-200 text-blue-800">
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 00-1 1v4a1 1 0 001 1h4a1 1 0 001-1V8a1 1 0 00-1-1H8z" clip-rule="evenodd"/></svg>
+        </button>
+      </div>
+
+      <!-- Speech Speed Toggle -->
+      <button id="btn-speed" onclick="toggleSpeed()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1 transition" title="Tốc độ đọc / Speech Speed">
+        <span>🐢</span>
+        <span id="speed-text">1.0x</span>
+      </button>
+
+      <!-- Auto-Read Toggle -->
+      <button id="btn-autoread" onclick="toggleAutoRead()" class="px-2.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition" title="Tự động đọc khi bấm vào mô hình 3D">
+        <span id="autoread-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span id="autoread-label">Tự đọc: BẬT</span>
+      </button>
+
+      <!-- Reset Camera -->
+      <button onclick="focusNode('hub')" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1 shadow-sm transition" title="Toàn cảnh 3D / Overview">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        <span id="btn-overview-text" class="hidden sm:inline">Toàn cảnh</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Bottom Navigation Dock for 3D Islands -->
+  <nav class="fixed bottom-3 left-3 right-3 sm:right-auto z-30 flex items-center justify-center sm:justify-start overflow-x-auto pb-1 sm:pb-0 pointer-events-none">
+    <div class="pointer-events-auto glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 shadow-lg">
+      <button onclick="focusNode('hub')" id="nav-hub" class="nav-pill px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition bg-indigo-600 text-white shadow">
+        <span>🎯</span><span data-nav="hub">Lesson 1</span>
+      </button>
+      <button onclick="focusNode('linear')" id="nav-linear" class="nav-pill px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition hover:bg-orange-50 text-orange-700">
+        <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span><span data-nav="linear">1. Linear Eq.</span>
+      </button>
+      <button onclick="focusNode('geometry')" id="nav-geometry" class="nav-pill px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition hover:bg-sky-50 text-sky-700">
+        <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span><span data-nav="geometry">2. Geometry</span>
+      </button>
+      <button onclick="focusNode('system')" id="nav-system" class="nav-pill px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition hover:bg-emerald-50 text-emerald-700">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span><span data-nav="system">3. System</span>
+      </button>
+      <button onclick="focusNode('vocab')" id="nav-vocab" class="nav-pill px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition hover:bg-purple-50 text-purple-700">
+        <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span><span data-nav="vocab">4. Vocabulary</span>
+      </button>
+      <button onclick="focusNode('quiz')" id="nav-quiz" class="nav-pill px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition hover:bg-rose-50 text-rose-700">
+        <span>🧠</span><span data-nav="quiz">Quiz</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Right Interactive Learning Drawer -->
+  <aside id="detail-panel" class="fixed top-20 right-3 bottom-20 sm:bottom-4 w-[calc(100vw-1.5rem)] sm:w-[420px] md:w-[455px] z-20 glass-panel rounded-3xl flex flex-col overflow-hidden transition-all duration-300">
+    <!-- Panel Header -->
+    <div id="panel-header" class="px-5 py-4 bg-gradient-to-r from-indigo-600 to-blue-600 text-white flex items-center justify-between shrink-0">
+      <div class="min-w-0 pr-2">
+        <span id="panel-tag" class="text-[11px] font-extrabold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">3D Interactive Mind Map</span>
+        <h2 id="panel-title" class="text-base sm:text-lg font-extrabold mt-1 leading-tight">Lesson 1 Overview</h2>
+        <p id="panel-subtitle" class="text-xs text-white/90 mt-0.5 font-medium">Khái niệm phương trình và hệ hai phương trình bậc nhất hai ẩn</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="readCurrentPanel()" class="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white transition flex items-center gap-1.5 text-xs font-bold" title="Đọc toàn bộ mục này">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+          <span id="btn-read-all-text">Đọc hết</span>
+        </button>
+        <button onclick="togglePanelMinimize()" id="btn-minimize" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition" title="Thu gọn / Mở rộng">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Body -->
+    <div id="panel-body" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-3.5">
+      <!-- Dynamic Content -->
+    </div>
+  </aside>
+
+  <!-- Interactive 3D Coordinate Sandbox (Shown in Geometry & System modes) -->
+  <div id="graph-controls-toast" class="hidden fixed bottom-16 left-3 z-20 glass-panel rounded-2xl p-3.5 w-[calc(100vw-1.5rem)] sm:w-[345px] border-2 border-sky-200">
+    <div class="flex items-center justify-between mb-1.5">
+      <span id="sandbox-title" class="text-xs font-extrabold text-sky-900 uppercase tracking-wider flex items-center gap-1.5">
+        <span>🎛️</span> Tọa độ 3D Trực tiếp / Live 3D Graph
+      </span>
+      <span id="live-relation-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">
+        Intersect (1 nghiệm)
+      </span>
+    </div>
+    <p id="sandbox-desc" class="text-[11px] text-slate-600 mb-2">Kéo thanh trượt để quan sát hai đường thẳng biến đổi trên mặt phẳng 3D:</p>
+    <div class="space-y-2 text-xs">
+      <div class="p-2 rounded-xl bg-sky-50 border border-sky-200">
+        <div class="flex justify-between font-bold text-sky-900 mb-1">
+          <span>Line 1 (Xanh): <span id="eq1-display" class="font-math">x + y = 2</span></span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <label class="flex flex-col text-[10px] font-semibold text-slate-600">a = <span id="val-a1" class="text-sky-700 font-bold">1</span>
+            <input type="range" id="slider-a1" min="-3" max="3" step="1" value="1" oninput="updateLiveLines()" class="accent-sky-600">
+          </label>
+          <label class="flex flex-col text-[10px] font-semibold text-slate-600">b = <span id="val-b1" class="text-sky-700 font-bold">1</span>
+            <input type="range" id="slider-b1" min="-3" max="3" step="1" value="1" oninput="updateLiveLines()" class="accent-sky-600">
+          </label>
+          <label class="flex flex-col text-[10px] font-semibold text-slate-600">c = <span id="val-c1" class="text-sky-700 font-bold">2</span>
+            <input type="range" id="slider-c1" min="-4" max="4" step="1" value="2" oninput="updateLiveLines()" class="accent-sky-600">
+          </label>
+        </div>
+      </div>
+
+      <div class="p-2 rounded-xl bg-orange-50 border border-orange-200">
+        <div class="flex justify-between font-bold text-orange-900 mb-1">
+          <span>Line 2 (Cam): <span id="eq2-display" class="font-math">x - y = 0</span></span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <label class="flex flex-col text-[10px] font-semibold text-slate-600">a' = <span id="val-a2" class="text-orange-700 font-bold">1</span>
+            <input type="range" id="slider-a2" min="-3" max="3" step="1" value="1" oninput="updateLiveLines()" class="accent-orange-600">
+          </label>
+          <label class="flex flex-col text-[10px] font-semibold text-slate-600">b' = <span id="val-b2" class="text-orange-700 font-bold">-1</span>
+            <input type="range" id="slider-b2" min="-3" max="3" step="1" value="-1" oninput="updateLiveLines()" class="accent-orange-600">
+          </label>
+          <label class="flex flex-col text-[10px] font-semibold text-slate-600">c' = <span id="val-c2" class="text-orange-700 font-bold">0</span>
+            <input type="range" id="slider-c2" min="-4" max="4" step="1" value="0" oninput="updateLiveLines()" class="accent-orange-600">
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. BILINGUAL DATA REPOSITORY (FAITHFUL TO ALL 3 UPLOADED POSTERS)
+    // =========================================================================
+    const VOCABULARY_LIST = [
+      {
+        id: 1,
+        en: "linear equation in two variables",
+        ipa: "/ˌlɪniər ɪˈkweɪʒən/",
+        vi: "phương trình bậc nhất hai ẩn",
+        exampleEn: "2x + 3y = 6 is a linear equation in two variables.",
+        exampleVi: "2x + 3y = 6 là một phương trình bậc nhất hai ẩn."
+      },
+      {
+        id: 2,
+        en: "ordered pair",
+        ipa: "/ˈɔːrdərd peər/",
+        vi: "cặp số sắp thứ tự",
+        exampleEn: "The ordered pair (2, 1) is a solution of the equation.",
+        exampleVi: "Cặp số sắp thứ tự (2; 1) là một nghiệm của phương trình."
+      },
+      {
+        id: 3,
+        en: "solution",
+        ipa: "/səˈluːʃən/",
+        vi: "nghiệm",
+        exampleEn: "Substitute x0 and y0 to check if it is a solution.",
+        exampleVi: "Thay x₀ và y₀ vào để kiểm tra xem đó có phải là nghiệm không."
+      },
+      {
+        id: 4,
+        en: "general solution",
+        ipa: "/ˈdʒenrəl səˈluːʃən/",
+        vi: "nghiệm tổng quát",
+        exampleEn: "We can write the general solution in terms of x.",
+        exampleVi: "Ta có thể viết nghiệm tổng quát theo ẩn x."
+      },
+      {
+        id: 5,
+        en: "geometric representation",
+        ipa: "/ˌdʒiːəˈmetrɪk ˌreprɪzenˈteɪʃən/",
+        vi: "biểu diễn hình học",
+        exampleEn: "The geometric representation of a linear equation is a line.",
+        exampleVi: "Biểu diễn hình học của một phương trình bậc nhất là một đường thẳng."
+      },
+      {
+        id: 6,
+        en: "line",
+        ipa: "/laɪn/",
+        vi: "đường thẳng",
+        exampleEn: "Determine two points to draw the line ax + by = c.",
+        exampleVi: "Xác định hai điểm để vẽ đường thẳng ax + by = c."
+      },
+      {
+        id: 7,
+        en: "system",
+        ipa: "/ˈsɪstəm/",
+        vi: "hệ (phương trình)",
+        exampleEn: "A system of two linear equations has two equations.",
+        exampleVi: "Một hệ hai phương trình bậc nhất gồm có hai phương trình."
+      },
+      {
+        id: 8,
+        en: "intersect",
+        ipa: "/ˌɪntərˈsekt/",
+        vi: "giao / cắt",
+        exampleEn: "When two lines intersect, the system has one solution.",
+        exampleVi: "Khi hai đường thẳng cắt nhau, hệ phương trình có một nghiệm."
+      },
+      {
+        id: 9,
+        en: "parallel",
+        ipa: "/ˈpærəlel/",
+        vi: "song song",
+        exampleEn: "When two lines are parallel, the system has no solution.",
+        exampleVi: "Khi hai đường thẳng song song, hệ phương trình vô nghiệm."
+      },
+      {
+        id: 10,
+        en: "coincide",
+        ipa: "/ˌkoʊɪnˈsaɪd/",
+        vi: "trùng",
+        exampleEn: "When two lines coincide, there are infinitely many solutions.",
+        exampleVi: "Khi hai đường thẳng trùng nhau, hệ có vô số nghiệm."
+      },
+      {
+        id: 11,
+        en: "infinitely many solutions",
+        ipa: "/ˈɪnfɪnətli ˈmeni səˈluːʃənz/",
+        vi: "vô số nghiệm",
+        exampleEn: "A linear equation in two variables always has infinitely many solutions.",
+        exampleVi: "Một phương trình bậc nhất hai ẩn luôn có vô số nghiệm."
+      }
+    ];
+
+    const LESSON_NODES = {
+      hub: {
+        id: "hub",
+        tagEn: "Lesson 1 • Central Hub",
+        tagVi: "Bài 1 • Trung tâm sơ đồ",
+        titleEn: "Linear Equations and Systems of Linear Equations in Two Variables",
+        titleVi: "Bài 1: Khái niệm phương trình và hệ hai phương trình bậc nhất hai ẩn",
+        navEn: "Lesson 1",
+        navVi: "Bài 1",
+        badgeEn: "🎯 Lesson 1: 3D Mind Map",
+        badgeVi: "🎯 Bài 1: Sơ đồ 3D",
+        cardTitleEn: "LESSON 1",
+        cardTitleVi: "BÀI 1: TOÁN 9",
+        headerGradient: "from-indigo-600 via-blue-600 to-cyan-600",
+        speechEn: "Welcome to Lesson 1: Linear Equations and Systems of Linear Equations in Two Variables. Click on any 3D island or card to listen and explore.",
+        speechVi: "Chào mừng bạn đến với Bài 1: Khái niệm phương trình và hệ hai phương trình bậc nhất hai ẩn. Hãy chạm vào từng đảo kiến thức 3D để học và nghe phát âm.",
+        cameraPos: { x: 0, y: 8.5, z: 15.5 },
+        targetPos: { x: 0, y: 1.2, z: 0 }
+      },
+      linear: {
+        id: "linear",
+        tagEn: "Branch 1 • Orange Island",
+        tagVi: "Nhánh 1 • Phương trình bậc nhất",
+        titleEn: "Linear Equation in Two Variables",
+        titleVi: "Phương trình bậc nhất hai ẩn",
+        navEn: "1. Linear Eq.",
+        navVi: "1. PT bậc nhất",
+        badgeEn: "1. Linear Equation",
+        badgeVi: "1. PT bậc nhất 2 ẩn",
+        cardTitleEn: "LINEAR EQUATION",
+        cardTitleVi: "PT BẬC NHẤT 2 ẨN",
+        headerGradient: "from-orange-500 to-amber-500",
+        speechEn: "Linear equation in two variables. General form: a x plus b y equals c, where a is not equal to zero or b is not equal to zero. Solution: Ordered pair x zero, y zero satisfying a x zero plus b y zero equals c. Property: Always has infinitely many solutions.",
+        speechVi: "Phương trình bậc nhất hai ẩn. Dạng tổng quát: a x cộng b y bằng c, với a khác 0 hoặc b khác 0. Nghiệm: Cặp số x không, y không thỏa mãn a x không cộng b y không bằng c. Đặc điểm: Luôn có vô số nghiệm.",
+        cameraPos: { x: -7.5, y: 6.2, z: 7.5 },
+        targetPos: { x: -5.2, y: 1.5, z: -2.5 }
+      },
+      geometry: {
+        id: "geometry",
+        tagEn: "Branch 2 • Blue Island",
+        tagVi: "Nhánh 2 • Biểu diễn hình học",
+        titleEn: "Geometric Representation",
+        titleVi: "Biểu diễn hình học",
+        navEn: "2. Geometry",
+        navVi: "2. Hình học",
+        badgeEn: "2. Geometric Representation",
+        badgeVi: "2. Biểu diễn hình học",
+        cardTitleEn: "GEOMETRY",
+        cardTitleVi: "BIỂU DIỄN HÌNH HỌC",
+        headerGradient: "from-sky-500 to-blue-600",
+        speechEn: "Geometric representation. The solution set is represented by the line a x plus b y equals c. Graphing the line: Determine two points belonging to the line. Special cases: y equals m is parallel to O x, and x equals n is parallel to O y.",
+        speechVi: "Biểu diễn hình học. Tập nghiệm được biểu diễn bởi đường thẳng a x cộng b y bằng c. Vẽ đường thẳng: Xác định 2 điểm thuộc đường thẳng. Trường hợp đặc biệt: y bằng m song song với O x, và x bằng n song song với O y.",
+        cameraPos: { x: 7.5, y: 6.2, z: 7.5 },
+        targetPos: { x: 5.2, y: 1.5, z: -2.5 }
+      },
+      system: {
+        id: "system",
+        tagEn: "Branch 3 • Green Island",
+        tagVi: "Nhánh 3 • Hệ hai phương trình",
+        titleEn: "System of Two Linear Equations",
+        titleVi: "Hệ hai phương trình bậc nhất hai ẩn",
+        navEn: "3. System",
+        navVi: "3. Hệ phương trình",
+        badgeEn: "3. System of Equations",
+        badgeVi: "3. Hệ hai phương trình",
+        cardTitleEn: "SYSTEM OF EQ.",
+        cardTitleVi: "HỆ HAI PHƯƠNG TRÌNH",
+        headerGradient: "from-emerald-500 to-green-600",
+        speechEn: "System of two linear equations. General form: a x plus b y equals c, and a prime x plus b prime y equals c prime. Solution: Ordered pair x zero, y zero that is a common solution of both equations. Geometry: Solution is the intersection point of two lines. Intersect gives one solution. Parallel gives no solution. Coincide gives infinitely many solutions.",
+        speechVi: "Hệ hai phương trình. Dạng tổng quát: a x cộng b y bằng c, và a phẩy x cộng b phẩy y bằng c phẩy. Nghiệm: Cặp số x không, y không là nghiệm chung của cả hai phương trình. Hình học: Nghiệm là giao điểm của hai đường thẳng: Cắt nhau có 1 nghiệm, Song song vô nghiệm, Trùng nhau có vô số nghiệm.",
+        cameraPos: { x: 0, y: 6.8, z: 10.5 },
+        targetPos: { x: 0, y: 1.4, z: 4.5 }
+      },
+      vocab: {
+        id: "vocab",
+        tagEn: "Branch 4 • Purple Island",
+        tagVi: "Nhánh 4 • Từ vựng & Ghi nhớ",
+        titleEn: "Math Vocabulary – Lesson 1",
+        titleVi: "Từ vựng Toán Tiếng Anh – Bài 1 (11 thuật ngữ)",
+        navEn: "4. Vocabulary",
+        navVi: "4. Từ vựng (11)",
+        badgeEn: "4. Math Vocabulary (11)",
+        badgeVi: "4. Từ vựng Toán (11)",
+        cardTitleEn: "VOCABULARY",
+        cardTitleVi: "TỪ VỰNG TOÁN",
+        headerGradient: "from-purple-600 to-fuchsia-600",
+        speechEn: "Math Vocabulary for Lesson 1. Click any card to listen to the English pronunciation and Vietnamese translation.",
+        speechVi: "Bảng từ vựng Toán Tiếng Anh Bài 1. Hãy kích chọn từng thẻ từ vựng để nghe phát âm tiếng Anh và nghĩa tiếng Việt.",
+        cameraPos: { x: 0, y: 9.2, z: -9.5 },
+        targetPos: { x: 0, y: 1.8, z: -5.2 }
+      },
+      quiz: {
+        id: "quiz",
+        tagEn: "Interactive Practice",
+        tagVi: "Luyện tập tương tác",
+        titleEn: "Quick Check: Intersect, Parallel, or Coincide?",
+        titleVi: "Kiểm tra nhanh kiến thức Bài 1",
+        navEn: "Quiz",
+        navVi: "Luyện tập",
+        badgeEn: "🧠 Mini Quiz",
+        badgeVi: "🧠 Kiểm tra nhanh",
+        cardTitleEn: "QUIZ",
+        cardTitleVi: "KIỂM TRA",
+        headerGradient: "from-rose-500 to-pink-600",
+        speechEn: "Quick Check Quiz. Let's practice what you learned in Lesson 1.",
+        speechVi: "Kiểm tra nhanh. Hãy cùng ôn tập lại kiến thức Bài 1 nhé.",
+        cameraPos: { x: 0, y: 8.5, z: 15.5 },
+        targetPos: { x: 0, y: 1.2, z: 0 }
+      }
+    };
+
+    const QUIZ_QUESTIONS = [
+      {
+        qEn: "When two lines intersect at one point, how many solutions does the system have?",
+        qVi: "Khi hai đường thẳng cắt nhau tại một điểm, hệ phương trình có bao nhiêu nghiệm?",
+        options: [
+          { en: "One solution (Intersect → one solution)", vi: "Một nghiệm duy nhất (Cắt nhau → 1 nghiệm)", correct: true },
+          { en: "No solution", vi: "Vô nghiệm", correct: false },
+          { en: "Infinitely many solutions", vi: "Vô số nghiệm", correct: false }
+        ],
+        expEn: "Correct! Intersecting lines share exactly one common point (x₀, y₀), so the system has one solution.",
+        expVi: "Chính xác! Hai đường thẳng cắt nhau tại đúng 1 giao điểm (x₀; y₀) nên hệ có 1 nghiệm duy nhất."
+      },
+      {
+        qEn: "Which equation represents a line parallel to the horizontal axis Ox?",
+        qVi: "Phương trình nào biểu diễn một đường thẳng song song với trục hoành Ox?",
+        options: [
+          { en: "x = n (parallel to Oy)", vi: "x = n (song song trục Oy)", correct: false },
+          { en: "y = m (parallel to Ox)", vi: "y = m (song song trục Ox)", correct: true },
+          { en: "x + y = 0", vi: "x + y = 0", correct: false }
+        ],
+        expEn: "Great job! Special case: y = m is parallel to Ox, while x = n is parallel to Oy.",
+        expVi: "Tuyệt vời! Trường hợp đặc biệt: y = m song song với trục Ox, còn x = n song song với trục Oy."
+      },
+      {
+        qEn: "How many solutions does a linear equation ax + by = c (a ≠ 0 or b ≠ 0) always have?",
+        qVi: "Một phương trình bậc nhất hai ẩn ax + by = c (a ≠ 0 hoặc b ≠ 0) luôn có bao nhiêu nghiệm?",
+        options: [
+          { en: "Only one ordered pair", vi: "Chỉ có 1 cặp số nghiệm", correct: false },
+          { en: "No solution", vi: "Vô nghiệm", correct: false },
+          { en: "Infinitely many solutions", vi: "Luôn có vô số nghiệm", correct: true }
+        ],
+        expEn: "Awesome! Every linear equation in two variables always has infinitely many solutions.",
+        expVi: "Xuất sắc! Phương trình bậc nhất hai ẩn luôn có vô số nghiệm."
+      }
+    ];
+
+    // =========================================================================
+    // 2. LANGUAGE MODE, CARD TRANSLATION & SPEECH SYNTHESIS (EN + VI)
+    // =========================================================================
+    let langMode = "both"; // 'en' | 'both' | 'vi'
+    let revealedCardTranslations = {}; // Per-card manual translation reveal in 'en' mode
+    let currentNodeId = "hub";
+    let speechRate = 1.0;
+    let autoReadEnabled = true;
+    let isPanelMinimized = false;
+    let activeSpeakingEl = null;
+    let enVoice = null;
+    let viVoice = null;
+    let quizAnswers = {};
+
+    function initVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const load = () => {
+        const voices = window.speechSynthesis.getVoices();
+        enVoice =
+          voices.find(v => v.lang === 'en-US' && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Samantha'))) ||
+          voices.find(v => v.lang.startsWith('en-US')) ||
+          voices.find(v => v.lang.startsWith('en')) ||
+          null;
+        viVoice =
+          voices.find(v => v.lang.includes('vi') && (v.name.includes('Google') || v.name.includes('HoaiMy') || v.name.includes('NamMinh'))) ||
+          voices.find(v => v.lang.toLowerCase().includes('vi')) ||
+          null;
+      };
+      load();
+      window.speechSynthesis.onvoiceschanged = load;
+    }
+
+    function normalizeMathForSpeech(text, lang) {
+      if (lang === 'vi') {
+        return text
+          .replace(/ax \+ by = c/gi, "a x cộng b y bằng c")
+          .replace(/a'x \+ b'y = c'/gi, "a phẩy x cộng b phẩy y bằng c phẩy")
+          .replace(/ax₀ \+ by₀ = c/gi, "a x không cộng b y không bằng c")
+          .replace(/\(x₀, y₀\)/gi, "x không, y không")
+          .replace(/\(x₀; y₀\)/gi, "x không, y không")
+          .replace(/≠/g, " khác ")
+          .replace(/→/g, " suy ra ");
+      }
+      return text
+        .replace(/ax \+ by = c/gi, "a x plus b y equals c")
+        .replace(/a'x \+ b'y = c'/gi, "a prime x plus b prime y equals c prime")
+        .replace(/ax₀ \+ by₀ = c/gi, "a x zero plus b y zero equals c")
+        .replace(/\(x₀, y₀\)/gi, "x zero, y zero")
+        .replace(/\(x₀; y₀\)/gi, "x zero, y zero")
+        .replace(/≠/g, " is not equal to ")
+        .replace(/→/g, " leads to ");
+    }
+
+    function speakText(text, lang = 'en', triggerEl = null) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+
+      if (activeSpeakingEl) {
+        activeSpeakingEl.classList.remove('speaking-active');
+        activeSpeakingEl = null;
+      }
+
+      const utterance = new SpeechSynthesisUtterance(normalizeMathForSpeech(text, lang));
+      utterance.lang = lang === 'vi' ? 'vi-VN' : 'en-US';
+      utterance.rate = speechRate;
+      utterance.pitch = 1.02;
+      if (lang === 'vi' && viVoice) utterance.voice = viVoice;
+      if (lang === 'en' && enVoice) utterance.voice = enVoice;
+
+      const pill = document.getElementById('speaking-pill');
+      const label = document.getElementById('speaking-label');
+
+      utterance.onstart = () => {
+        pill.classList.remove('hidden');
+        pill.classList.add('flex');
+        label.textContent = (lang === 'vi' ? '🇻🇳 ' : '🇬🇧 ') + text;
+        if (triggerEl) {
+          activeSpeakingEl = triggerEl;
+          triggerEl.classList.add('speaking-active');
+        }
+      };
+
+      const cleanup = () => {
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+        if (activeSpeakingEl) {
+          activeSpeakingEl.classList.remove('speaking-active');
+          activeSpeakingEl = null;
+        }
+      };
+
+      utterance.onend = cleanup;
+      utterance.onerror = cleanup;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    // Speaks Vietnamese when in 'vi' mode, otherwise speaks English
+    function speakSmart(enText, viText, triggerEl = null) {
+      if (langMode === 'vi' && viText) {
+        speakText(viText, 'vi', triggerEl);
+      } else {
+        speakText(enText, 'en', triggerEl);
+      }
+    }
+
+    function stopSpeech() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      const pill = document.getElementById('speaking-pill');
+      pill.classList.add('hidden');
+      pill.classList.remove('flex');
+      if (activeSpeakingEl) {
+        activeSpeakingEl.classList.remove('speaking-active');
+        activeSpeakingEl = null;
+      }
+    }
+
+    function setLanguageMode(mode) {
+      langMode = mode;
+
+      // Update top pill styles
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.className = "lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 text-slate-600 hover:text-slate-900";
+      });
+      const activeBtn = document.getElementById(`lang-${mode}`);
+      if (activeBtn) {
+        activeBtn.className = "lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 bg-indigo-600 text-white shadow-sm";
+      }
+
+      // Update Top Header Texts
+      const hMain = document.getElementById('header-main-title');
+      const hSub = document.getElementById('header-sub-title');
+      const hBadge = document.getElementById('header-badge');
+      const btnOverview = document.getElementById('btn-overview-text');
+      const btnReadAll = document.getElementById('btn-read-all-text');
+      const autoLabel = document.getElementById('autoread-label');
+
+      if (mode === 'en') {
+        hBadge.textContent = "Lesson 1 • Interactive 3D";
+        hMain.textContent = "Linear Equations & Systems of Linear Equations in Two Variables";
+        hSub.style.display = 'none';
+        btnOverview.textContent = "Overview";
+        btnReadAll.textContent = "Read All";
+        autoLabel.textContent = autoReadEnabled ? "Auto-Read: ON" : "Auto-Read: OFF";
+      } else if (mode === 'vi') {
+        hBadge.textContent = "Bài 1 • Mô hình 3D";
+        hMain.textContent = "Khái niệm phương trình và hệ hai phương trình bậc nhất hai ẩn";
+        hSub.style.display = 'none';
+        btnOverview.textContent = "Toàn cảnh";
+        btnReadAll.textContent = "Đọc tiếng Việt";
+        autoLabel.textContent = autoReadEnabled ? "Tự đọc: BẬT" : "Tự đọc: TẮT";
+      } else {
+        hBadge.textContent = "Lesson 1 • Song ngữ EN / VI";
+        hMain.textContent = "Linear Equations & Systems of Linear Equations in Two Variables";
+        hSub.style.display = '';
+        hSub.textContent = "Bài 1: Khái niệm phương trình và hệ hai phương trình bậc nhất hai ẩn";
+        btnOverview.textContent = "Toàn cảnh";
+        btnReadAll.textContent = "Đọc hết";
+        autoLabel.textContent = autoReadEnabled ? "Tự đọc: BẬT" : "Tự đọc: TẮT";
+      }
+
+      // Update Bottom Nav Labels
+      document.querySelectorAll('[data-nav]').forEach(el => {
+        const id = el.getAttribute('data-nav');
+        const node = LESSON_NODES[id];
+        if (node) {
+          el.textContent = mode === 'vi' ? node.navVi : node.navEn;
+        }
+      });
+
+      // Update 3D Floating Badges & 3D Island Textures
+      update3DLanguageVisuals();
+
+      // Re-render active panel
+      renderPanelContent(currentNodeId);
+    }
+
+    function toggleCardTranslation(cardKey, event) {
+      if (event) event.stopPropagation();
+      revealedCardTranslations[cardKey] = !revealedCardTranslations[cardKey];
+      renderPanelContent(currentNodeId);
+    }
+
+    function isViVisible(cardKey) {
+      if (langMode === 'vi' || langMode === 'both') return true;
+      return !!revealedCardTranslations[cardKey];
+    }
+
+    function toggleSpeed() {
+      speechRate = speechRate === 1.0 ? 0.75 : 1.0;
+      document.getElementById('speed-text').textContent = speechRate === 1.0 ? '1.0x' : '0.75x';
+      speakSmart(
+        speechRate === 1.0 ? "Normal reading speed." : "Slow reading speed.",
+        speechRate === 1.0 ? "Tốc độ đọc bình thường." : "Tốc độ đọc chậm để luyện nghe."
+      );
+    }
+
+    function toggleAutoRead() {
+      autoReadEnabled = !autoReadEnabled;
+      const btn = document.getElementById('btn-autoread');
+      const dot = document.getElementById('autoread-dot');
+      const label = document.getElementById('autoread-label');
+      if (autoReadEnabled) {
+        btn.className = "px-2.5 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+        label.textContent = langMode === 'en' ? "Auto-Read: ON" : "Tự đọc: BẬT";
+      } else {
+        btn.className = "px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition";
+        dot.className = "w-2 h-2 rounded-full bg-slate-400";
+        label.textContent = langMode === 'en' ? "Auto-Read: OFF" : "Tự đọc: TẮT";
+        stopSpeech();
+      }
+    }
+
+    function togglePanelMinimize() {
+      isPanelMinimized = !isPanelMinimized;
+      const body = document.getElementById('panel-body');
+      const panel = document.getElementById('detail-panel');
+      const icon = document.getElementById('btn-minimize');
+      if (isPanelMinimized) {
+        body.classList.add('hidden');
+        panel.classList.remove('bottom-20', 'sm:bottom-4');
+        icon.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 15l7-7 7 7"/></svg>';
+      } else {
+        body.classList.remove('hidden');
+        panel.classList.add('bottom-20', 'sm:bottom-4');
+        icon.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>';
+      }
+    }
+
+    function readCurrentPanel() {
+      const node = LESSON_NODES[currentNodeId];
+      if (!node) return;
+      if (langMode === 'vi') {
+        speakText(node.speechVi, 'vi');
+      } else {
+        speakText(node.speechEn, 'en');
+      }
+    }
+
+    // =========================================================================
+    // 3. UI PANEL RENDERER WITH ONE-CLICK TRANSLATE & LISTEN BUTTONS
+    // =========================================================================
+    function renderCardActionButtons({ cardKey, enSpeech, viSpeech }) {
+      const escapedEn = enSpeech.replace(/'/g, "\\'");
+      const escapedVi = viSpeech.replace(/'/g, "\\'");
+      const showTransBtn = langMode === 'en';
+      const isTranslated = !!revealedCardTranslations[cardKey];
+
+      return `
+        <div class="flex items-center gap-1.5 shrink-0 ml-2">
+          ${showTransBtn ? `
+            <button onclick="toggleCardTranslation('${cardKey}', event)"
+                    class="px-2 py-1 rounded-lg text-[11px] font-bold border transition ${isTranslated ? 'bg-amber-100 border-amber-300 text-amber-800' : 'bg-white/90 hover:bg-amber-50 border-slate-200 text-slate-600'}"
+                    title="Dịch sang tiếng Việt">
+              ${isTranslated ? 'Ẩn dịch' : '🇻🇳 Dịch'}
+            </button>
+          ` : ''}
+          <button onclick="event.stopPropagation(); speakText('${escapedEn}', 'en', this.closest('.interactive-card'))"
+                  class="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm transition"
+                  title="Đọc tiếng Anh / Listen in English">
+            <span>🔊</span><span>EN</span>
+          </button>
+          ${langMode !== 'en' ? `
+            <button onclick="event.stopPropagation(); speakText('${escapedVi}', 'vi', this.closest('.interactive-card'))"
+                    class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 shadow-sm transition"
+                    title="Đọc giải thích tiếng Việt">
+              <span>🔊</span><span>VI</span>
+            </button>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderPanelContent(nodeId) {
+      const node = LESSON_NODES[nodeId];
+      const header = document.getElementById('panel-header');
+      header.className = `px-5 py-4 bg-gradient-to-r ${node.headerGradient} text-white flex items-center justify-between shrink-0`;
+
+      document.getElementById('panel-tag').textContent = langMode === 'vi' ? node.tagVi : node.tagEn;
+      document.getElementById('panel-title').textContent = langMode === 'vi' ? node.titleVi : node.titleEn;
+
+      const subEl = document.getElementById('panel-subtitle');
+      if (langMode === 'both') {
+        subEl.style.display = '';
+        subEl.textContent = node.titleVi;
+      } else {
+        subEl.style.display = 'none';
+      }
+
+      // Show/Hide Live 3D Coordinate Sandbox
+      const sandbox = document.getElementById('graph-controls-toast');
+      if (nodeId === 'geometry' || nodeId === 'system') {
+        sandbox.classList.remove('hidden');
+      } else {
+        sandbox.classList.add('hidden');
+      }
+
+      // Highlight active bottom nav pill
+      document.querySelectorAll('.nav-pill').forEach(btn => {
+        btn.classList.remove('bg-indigo-600', 'bg-orange-500', 'bg-sky-600', 'bg-emerald-600', 'bg-purple-600', 'bg-rose-600', 'text-white', 'shadow');
+      });
+      const activeNav = document.getElementById(`nav-${nodeId}`);
+      if (activeNav) {
+        const bgMap = {
+          hub: 'bg-indigo-600',
+          linear: 'bg-orange-500',
+          geometry: 'bg-sky-600',
+          system: 'bg-emerald-600',
+          vocab: 'bg-purple-600',
+          quiz: 'bg-rose-600'
+        };
+        activeNav.classList.add(bgMap[nodeId], 'text-white', 'shadow');
+      }
+
+      const body = document.getElementById('panel-body');
+
+      if (nodeId === 'hub') {
+        const showIntroVi = isViVisible('hub-intro');
+        body.innerHTML = `
+          <div onclick="speakSmart('Explore the 3D Mind Map! Click any floating island or press EN / VI buttons to listen and translate.', 'Khám phá Sơ đồ tư duy 3D! Chạm vào từng đảo kiến thức hoặc bấm nút EN / VI để nghe đọc và dịch.', this)"
+               class="interactive-card cursor-pointer p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold text-indigo-700 uppercase tracking-wide">
+                ${langMode === 'vi' ? 'Hướng dẫn sử dụng mô hình 3D' : 'How to use this 3D Mind Map'}
+              </span>
+              ${langMode !== 'vi' ? `<p class="text-xs sm:text-sm text-slate-800 font-medium mt-1 leading-relaxed">Rotate 360° in 3D, click any <strong>floating island</strong>, or use the <strong>EN / VI</strong> buttons to listen & translate.</p>` : ''}
+              ${showIntroVi ? `<p class="text-xs text-indigo-800 font-medium mt-1 leading-relaxed">Kéo chuột xoay 360°, chạm vào từng <strong>đảo kiến thức 3D</strong>, hoặc bấm nút <strong>EN / VI / Dịch</strong> để nghe phát âm và xem nghĩa tiếng Việt.</p>` : ''}
+            </div>
+            ${renderCardActionButtons({
+              cardKey: 'hub-intro',
+              enSpeech: 'Rotate 360 degrees in 3D, click any floating island, or use the EN and VI buttons to listen and translate.',
+              viSpeech: 'Kéo chuột xoay 360 độ, chạm vào từng đảo kiến thức 3D, hoặc bấm nút E N và V I để nghe phát âm và dịch sang tiếng Việt.'
+            })}
+          </div>
+
+          <div class="grid grid-cols-1 gap-2.5">
+            <button onclick="focusNode('linear')" class="text-left p-3.5 rounded-2xl bg-orange-50 hover:bg-orange-100/80 border border-orange-200 transition flex items-center justify-between group">
+              <div>
+                <span class="text-[11px] font-bold text-orange-600 uppercase">${langMode === 'vi' ? '1. Khái niệm & Dạng tổng quát' : '1. Concept & General Form'}</span>
+                <h3 class="text-sm font-extrabold text-slate-900">${langMode === 'vi' ? 'Phương trình bậc nhất hai ẩn' : 'Linear Equation in Two Variables'}</h3>
+                ${langMode === 'both' ? `<p class="text-xs text-slate-600 mt-0.5">Phương trình bậc nhất hai ẩn: ax + by = c</p>` : ''}
+              </div>
+              <span class="text-orange-500 font-bold group-hover:translate-x-1 transition">→</span>
+            </button>
+
+            <button onclick="focusNode('geometry')" class="text-left p-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100/80 border border-sky-200 transition flex items-center justify-between group">
+              <div>
+                <span class="text-[11px] font-bold text-sky-600 uppercase">${langMode === 'vi' ? '2. Mặt phẳng tọa độ 3D' : '2. 3D Coordinate Plane'}</span>
+                <h3 class="text-sm font-extrabold text-slate-900">${langMode === 'vi' ? 'Biểu diễn hình học' : 'Geometric Representation'}</h3>
+                ${langMode === 'both' ? `<p class="text-xs text-slate-600 mt-0.5">Biểu diễn hình học & trường hợp đặc biệt y = m, x = n</p>` : ''}
+              </div>
+              <span class="text-sky-500 font-bold group-hover:translate-x-1 transition">→</span>
+            </button>
+
+            <button onclick="focusNode('system')" class="text-left p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 transition flex items-center justify-between group">
+              <div>
+                <span class="text-[11px] font-bold text-emerald-600 uppercase">${langMode === 'vi' ? '3. Tương tác hai đường thẳng' : '3. Two Lines Interaction'}</span>
+                <h3 class="text-sm font-extrabold text-slate-900">${langMode === 'vi' ? 'Hệ hai phương trình bậc nhất hai ẩn' : 'System of Two Linear Equations'}</h3>
+                ${langMode === 'both' ? `<p class="text-xs text-slate-600 mt-0.5">Hệ hai phương trình: Cắt nhau, Song song, Trùng nhau</p>` : ''}
+              </div>
+              <span class="text-emerald-500 font-bold group-hover:translate-x-1 transition">→</span>
+            </button>
+
+            <button onclick="focusNode('vocab')" class="text-left p-3.5 rounded-2xl bg-purple-50 hover:bg-purple-100/80 border border-purple-200 transition flex items-center justify-between group">
+              <div>
+                <span class="text-[11px] font-bold text-purple-600 uppercase">${langMode === 'vi' ? '4. Phiên âm IPA & Ví dụ' : '4. IPA & Pronunciation'}</span>
+                <h3 class="text-sm font-extrabold text-slate-900">${langMode === 'vi' ? '11 Thuật ngữ Toán Tiếng Anh Bài 1' : '11 Essential Math Vocabulary Terms'}</h3>
+                ${langMode === 'both' ? `<p class="text-xs text-slate-600 mt-0.5">Bảng từ vựng Toán song ngữ có phiên âm IPA & ví dụ</p>` : ''}
+              </div>
+              <span class="text-purple-500 font-bold group-hover:translate-x-1 transition">→</span>
+            </button>
+          </div>
+        `;
+      } else if (nodeId === 'linear') {
+        body.innerHTML = `
+          <!-- General Form -->
+          <div onclick="speakSmart('General form: a x plus b y equals c, where a is not equal to zero or b is not equal to zero.', 'Dạng tổng quát: a x cộng b y bằng c, với a khác 0 hoặc b khác 0.', this)"
+               class="interactive-card cursor-pointer p-4 rounded-2xl bg-orange-50 border border-orange-200 flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-600">
+                ${langMode === 'vi' ? '1. Dạng tổng quát' : '1. General Form'}
+              </span>
+              <div class="font-math text-lg font-extrabold text-slate-900 mt-1">ax + by = c</div>
+              ${langMode !== 'vi' ? `<p class="text-xs font-bold text-orange-800 mt-0.5">(a ≠ 0 or b ≠ 0)</p>` : ''}
+              ${isViVisible('lin-1') ? `<p class="text-xs text-slate-700 font-medium mt-1">Dạng tổng quát: <span class="font-math font-bold">ax + by = c</span> (a ≠ 0 hoặc b ≠ 0)</p>` : ''}
+            </div>
+            ${renderCardActionButtons({
+              cardKey: 'lin-1',
+              enSpeech: 'General form: a x plus b y equals c, where a is not equal to zero or b is not equal to zero.',
+              viSpeech: 'Dạng tổng quát: a x cộng b y bằng c, với a khác 0 hoặc b khác 0.'
+            })}
+          </div>
+
+          <!-- Solution -->
+          <div onclick="speakSmart('Solution: Ordered pair x zero, y zero satisfying a x zero plus b y zero equals c.', 'Nghiệm: Cặp số x không, y không thỏa mãn a x không cộng b y không bằng c.', this)"
+               class="interactive-card cursor-pointer p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">
+                ${langMode === 'vi' ? '2. Nghiệm của phương trình' : '2. Solution'}
+              </span>
+              ${langMode !== 'vi' ? `<p class="text-sm font-bold text-slate-900 mt-1">Ordered pair <span class="font-math text-amber-800">(x₀, y₀)</span> satisfying <span class="font-math text-amber-800">ax₀ + by₀ = c</span></p>` : ''}
+              ${isViVisible('lin-2') ? `<p class="text-xs sm:text-sm text-slate-700 font-medium mt-1">Nghiệm: Cặp số <span class="font-math font-bold text-amber-800">(x₀; y₀)</span> thỏa mãn <span class="font-math font-bold text-amber-800">ax₀ + by₀ = c</span></p>` : ''}
+            </div>
+            ${renderCardActionButtons({
+              cardKey: 'lin-2',
+              enSpeech: 'Solution: Ordered pair x zero, y zero satisfying a x zero plus b y zero equals c.',
+              viSpeech: 'Nghiệm: Cặp số x không, y không thỏa mãn a x không cộng b y không bằng c.'
+            })}
+          </div>
+
+          <!-- Property -->
+          <div onclick="speakSmart('Property: Always has infinitely many solutions.', 'Đặc điểm: Phương trình bậc nhất hai ẩn luôn có vô số nghiệm.', this)"
+               class="interactive-card cursor-pointer p-4 rounded-2xl bg-yellow-50 border border-yellow-200 flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-yellow-700">
+                ${langMode === 'vi' ? '3. Đặc điểm' : '3. Property'}
+              </span>
+              ${langMode !== 'vi' ? `<p class="text-sm font-bold text-slate-900 mt-1">Always has <span class="text-orange-600 underline decoration-wavy">infinitely many solutions</span>.</p>` : ''}
+              ${isViVisible('lin-3') ? `<p class="text-xs sm:text-sm text-slate-700 font-medium mt-1">Đặc điểm: <span class="text-orange-700 font-bold">Luôn có vô số nghiệm.</span></p>` : ''}
+            </div>
+            ${renderCardActionButtons({
+              cardKey: 'lin-3',
+              enSpeech: 'Property: Always has infinitely many solutions.',
+              viSpeech: 'Đặc điểm: Phương trình bậc nhất hai ẩn luôn có vô số nghiệm.'
+            })}
+          </div>
+
+          <!-- Interactive Solution Checker -->
+          <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+            <p class="text-xs font-extrabold text-slate-800 uppercase tracking-wider mb-1">
+              🧪 ${langMode === 'vi' ? 'Thử kiểm tra nghiệm:' : 'Try an Example:'} <span class="font-math text-orange-600">2x + y = 5</span>
+            </p>
+            <p class="text-xs text-slate-600 mb-2.5">
+              ${langMode === 'vi' ? 'Bấm vào một cặp số bên dưới để kiểm tra xem có phải nghiệm không:' : 'Click an ordered pair below to test if it is a solution:'}
+            </p>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="checkPair(1, 3)" class="p-2.5 rounded-xl border border-slate-200 hover:border-orange-400 hover:bg-orange-50 text-xs font-bold font-math transition">
+                ${langMode === 'vi' ? 'Thử (1; 3)' : 'Test (1, 3)'}
+              </button>
+              <button onclick="checkPair(2, 2)" class="p-2.5 rounded-xl border border-slate-200 hover:border-orange-400 hover:bg-orange-50 text-xs font-bold font-math transition">
+                ${langMode === 'vi' ? 'Thử (2; 2)' : 'Test (2, 2)'}
+              </button>
+            </div>
+            <div id="pair-feedback" class="mt-2.5 text-xs font-semibold hidden p-2.5 rounded-xl"></div>
+          </div>
+        `;
+      } else if (nodeId === 'geometry') {
+        body.innerHTML = `
+          <!-- Solution Set -->
+          <div onclick="speakSmart('The solution set is represented by the line a x plus b y equals c.', 'Tập nghiệm biểu diễn bởi đường thẳng a x cộng b y bằng c.', this)"
+               class="interactive-card cursor-pointer p-4 rounded-2xl bg-sky-50 border border-sky-200 flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-600">
+                ${langMode === 'vi' ? '1. Tập nghiệm đường thẳng' : '1. Solution Set Line'}
+              </span>
+              ${langMode !== 'vi' ? `<p class="text-sm font-bold text-slate-900 mt-1">The solution set is represented by the line <span class="font-math text-sky-700">ax + by = c</span></p>` : ''}
+              ${isViVisible('geo-1') ? `<p class="text-xs sm:text-sm text-slate-700 font-medium mt-1">Tập nghiệm biểu diễn bởi đường thẳng <span class="font-math font-bold text-sky-700">ax + by = c</span></p>` : ''}
+            </div>
+            ${renderCardActionButtons({
+              cardKey: 'geo-1',
+              enSpeech: 'The solution set is represented by the line a x plus b y equals c.',
+              viSpeech: 'Tập nghiệm biểu diễn bởi đường thẳng a x cộng b y bằng c.'
+            })}
+          </div>
+
+          <!-- Graphing -->
+          <div onclick="speakSmart('Graphing the line: Determine two points belonging to the line.', 'Vẽ đường thẳng: Xác định 2 điểm thuộc đường thẳng.', this)"
+               class="interactive-card cursor-pointer p-4 rounded-2xl bg-blue-50 border border-blue-200 flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-600">
+                ${langMode === 'vi' ? '2. Cách vẽ đường thẳng' : '2. Graphing the Line'}
+              </span>
+              ${langMode !== 'vi' ? `<p class="text-sm font-bold text-slate-900 mt-1">Determine <strong>2 points</strong> belonging to the line.</p>` : ''}
+              ${isViVisible('geo-2') ? `<p class="text-xs sm:text-sm text-slate-700 font-medium mt-1">Vẽ đường thẳng: <strong>Xác định 2 điểm</strong> thuộc đường thẳng.</p>` : ''}
+            </div>
+            ${renderCardActionButtons({
+              cardKey: 'geo-2',
+              enSpeech: 'Graphing the line: Determine two points belonging to the line.',
+              viSpeech: 'Vẽ đường thẳng: Xác định 2 điểm thuộc đường thẳng.'
+            })}
+          </div>
+
+          <!-- Special Cases -->
+          <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-2.5">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700 block">
+              ${langMode === 'vi' ? '3. Trường hợp đặc biệt (Kích để xem trên 3D)' : '3. Special Cases (Click to Preview in 3D)'}
+            </span>
+
+            <div onclick="applySpecialLine('horizontal')"
+                 class="interactive-card cursor-pointer p-3 rounded-xl bg-white border border-indigo-200 flex items-center justify-between">
+              <div>
+                <p class="text-sm font-extrabold text-slate-900 font-math">y = m <span class="font-sans font-semibold text-indigo-700">${langMode === 'vi' ? '(song song Ox)' : '(parallel to Ox)'}</span></p>
+                ${langMode === 'both' ? `<p class="text-xs text-slate-500">Đường thẳng y = m song song với trục Ox</p>` : ''}
+              </div>
+              ${renderCardActionButtons({
+                cardKey: 'geo-sp1',
+                enSpeech: 'y equals m, parallel to O x.',
+                viSpeech: 'y bằng m, song song với trục O x.'
+              })}
+            </div>
+
+            <div onclick="applySpecialLine('vertical')"
+                 class="interactive-card cursor-pointer p-3 rounded-xl bg-white border border-indigo-200 flex items-center justify-between">
+              <div>
+                <p class="text-sm font-extrabold text-slate-900 font-math">x = n <span class="font-sans font-semibold text-indigo-700">${langMode === 'vi' ? '(song song Oy)' : '(parallel to Oy)'}</span></p>
+                ${langMode === 'both' ? `<p class="text-xs text-slate-500">Đường thẳng x = n song song với trục Oy</p>` : ''}
+              </div>
+              ${renderCardActionButtons({
+                cardKey: 'geo-sp2',
+                enSpeech: 'x equals n, parallel to O y.',
+                viSpeech: 'x bằng n, song song với trục O y.'
+              })}
+            </div>
+          </div>
+        `;
+      } else if (nodeId === 'system') {
+        body.innerHTML = `
+          <!-- General Form -->
+          <div onclick="speakSmart('General form: a x plus b y equals c, and a prime x plus b prime y equals c prime.', 'Dạng tổng quát hệ hai phương trình: a x cộng b y bằng c, và a phẩy x cộng b phẩy y bằng c phẩy.', this)"
+               class="interactive-card cursor-pointer p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+                ${langMode === 'vi' ? '1. Dạng tổng quát' : '1. General Form'}
+              </span>
+              <div class="font-math text-sm font-extrabold text-slate-900 mt-1.5 pl-3 border-l-4 border-emerald-500 space-y-0.5">
+                <div>ax + by = c</div>
+                <div>a'x + b'y = c'</div>
+              </div>
+              ${isViVisible('sys-1') ? `<p class="text-xs text-slate-600 mt-1.5">Hệ gồm hai phương trình bậc nhất hai ẩn</p>` : ''}
+            </div>
+            ${renderCardActionButtons({
+              cardKey: 'sys-1',
+              enSpeech: 'General form: a x plus b y equals c, and a prime x plus b prime y equals c prime.',
+              viSpeech: 'Dạng tổng quát: a x cộng b y bằng c, và a phẩy x cộng b phẩy y bằng c phẩy.'
+            })}
+          </div>
+
+          <!-- Common Solution -->
+          <div onclick="speakSmart('Solution: Ordered pair x zero, y zero that is a common solution of both equations.', 'Nghiệm: Cặp số x không, y không là nghiệm chung của cả hai phương trình.', this)"
+               class="interactive-card cursor-pointer p-4 rounded-2xl bg-teal-50 border border-teal-200 flex items-start justify-between">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-teal-700">
+                ${langMode === 'vi' ? '2. Nghiệm của hệ' : '2. Solution'}
+              </span>
+              ${langMode !== 'vi' ? `<p class="text-sm font-bold text-slate-900 mt-1">Ordered pair <span class="font-math text-teal-800">(x₀, y₀)</span> that is a common solution of both equations.</p>` : ''}
+              ${isViVisible('sys-2') ? `<p class="text-xs sm:text-sm text-slate-700 font-medium mt-1">Nghiệm: Cặp số <span class="font-math font-bold text-teal-800">(x₀; y₀)</span> là nghiệm chung của cả hai phương trình.</p>` : ''}
+            </div>
+            ${renderCardActionButtons({
+              cardKey: 'sys-2',
+              enSpeech: 'Solution: Ordered pair x zero, y zero that is a common solution of both equations.',
+              viSpeech: 'Nghiệm: Cặp số x không, y không là nghiệm chung của cả hai phương trình.'
+            })}
+          </div>
+
+          <!-- 3 Geometric Cases -->
+          <div class="p-4 rounded-2xl bg-white border border-emerald-200 space-y-2.5 shadow-sm">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800 block">
+              ${langMode === 'vi' ? '3. Hình học (Kích chọn để mô phỏng 3D)' : '3. Geometry / REMEMBER! (Click to Simulate in 3D)'}
+            </span>
+
+            <div onclick="setSystemPreset('intersect')"
+                 class="interactive-card cursor-pointer p-3 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <svg class="w-8 h-8 text-blue-600 shrink-0" viewBox="0 0 36 36" fill="none">
+                  <line x1="6" y1="30" x2="30" y2="6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                  <line x1="6" y1="6" x2="30" y2="30" stroke="#f97316" stroke-width="2.5" stroke-linecap="round"/>
+                  <circle cx="18" cy="18" r="3.5" fill="#ef4444"/>
+                </svg>
+                <div>
+                  <p class="text-xs sm:text-sm font-extrabold text-slate-900">
+                    ${langMode === 'vi' ? 'Cắt nhau → một nghiệm' : 'Intersect → <span class="text-blue-700">one solution</span>'}
+                  </p>
+                  ${langMode === 'both' ? `<p class="text-xs text-slate-600">Cắt nhau → có một nghiệm duy nhất</p>` : ''}
+                </div>
+              </div>
+              ${renderCardActionButtons({
+                cardKey: 'sys-c1',
+                enSpeech: 'Intersect leads to one solution.',
+                viSpeech: 'Hai đường thẳng cắt nhau suy ra hệ có một nghiệm.'
+              })}
+            </div>
+
+            <div onclick="setSystemPreset('parallel')"
+                 class="interactive-card cursor-pointer p-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <svg class="w-8 h-8 text-amber-600 shrink-0" viewBox="0 0 36 36" fill="none">
+                  <line x1="6" y1="24" x2="30" y2="10" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round"/>
+                  <line x1="6" y1="31" x2="30" y2="17" stroke="#f97316" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+                <div>
+                  <p class="text-xs sm:text-sm font-extrabold text-slate-900">
+                    ${langMode === 'vi' ? 'Song song → vô nghiệm' : 'Parallel → <span class="text-amber-700">no solution</span>'}
+                  </p>
+                  ${langMode === 'both' ? `<p class="text-xs text-slate-600">Song song → hệ vô nghiệm</p>` : ''}
+                </div>
+              </div>
+              ${renderCardActionButtons({
+                cardKey: 'sys-c2',
+                enSpeech: 'Parallel leads to no solution.',
+                viSpeech: 'Hai đường thẳng song song suy ra hệ vô nghiệm.'
+              })}
+            </div>
+
+            <div onclick="setSystemPreset('coincide')"
+                 class="interactive-card cursor-pointer p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <svg class="w-8 h-8 text-emerald-600 shrink-0" viewBox="0 0 36 36" fill="none">
+                  <line x1="6" y1="28" x2="30" y2="8" stroke="#7c3aed" stroke-width="3.5" stroke-linecap="round"/>
+                  <circle cx="13" cy="22" r="2.5" fill="#ef4444"/>
+                  <circle cx="23" cy="14" r="2.5" fill="#ef4444"/>
+                </svg>
+                <div>
+                  <p class="text-xs sm:text-sm font-extrabold text-slate-900">
+                    ${langMode === 'vi' ? 'Trùng nhau → vô số nghiệm' : 'Coincide → <span class="text-emerald-700">infinitely many solutions</span>'}
+                  </p>
+                  ${langMode === 'both' ? `<p class="text-xs text-slate-600">Trùng nhau → có vô số nghiệm</p>` : ''}
+                </div>
+              </div>
+              ${renderCardActionButtons({
+                cardKey: 'sys-c3',
+                enSpeech: 'Coincide leads to infinitely many solutions.',
+                viSpeech: 'Hai đường thẳng trùng nhau suy ra hệ có vô số nghiệm.'
+              })}
+            </div>
+          </div>
+        `;
+      } else if (nodeId === 'vocab') {
+        const cards = VOCABULARY_LIST.map(item => {
+          const cardKey = `vocab-${item.id}`;
+          const showVi = isViVisible(cardKey);
+          return `
+            <div onclick="speakText('${item.en}. ${item.exampleEn}', 'en', this)"
+                 class="interactive-card cursor-pointer p-3 rounded-2xl bg-white hover:bg-purple-50/70 border border-purple-100 shadow-sm flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span class="w-6 h-6 rounded-full bg-purple-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">${item.id}</span>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-baseline gap-x-2">
+                    <span class="text-sm font-extrabold text-slate-900">${item.en}</span>
+                    <span class="font-math text-xs text-purple-600 font-medium">${item.ipa}</span>
+                  </div>
+                  ${showVi ? `<p class="text-xs font-bold text-emerald-700 mt-0.5">🇻🇳 ${item.vi}</p>` : ''}
+                  <p class="text-[11px] text-slate-500 italic mt-1">"${item.exampleEn}"</p>
+                  ${showVi ? `<p class="text-[11px] text-slate-500 mt-0.5">${item.exampleVi}</p>` : ''}
+                </div>
+              </div>
+              ${renderCardActionButtons({
+                cardKey,
+                enSpeech: `${item.en}. ${item.exampleEn}`,
+                viSpeech: `${item.vi}. ${item.exampleVi}`
+              })}
+            </div>
+          `;
+        }).join('');
+
+        body.innerHTML = `
+          <div class="flex items-center justify-between bg-purple-50 border border-purple-200 rounded-2xl p-3 gap-2">
+            <span class="text-xs font-bold text-purple-900">
+              ${langMode === 'vi' ? '🔊 Bấm vào từng từ để nghe phát âm & dịch nghĩa' : '🔊 Click any word card to listen & translate'}
+            </span>
+            <button onclick="readAllVocab()" class="px-2.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shrink-0">
+              ${langMode === 'vi' ? 'Đọc 11 từ' : 'Read All 11'}
+            </button>
+          </div>
+          <div class="space-y-2.5">${cards}</div>
+        `;
+      } else if (nodeId === 'quiz') {
+        const qHtml = QUIZ_QUESTIONS.map((qObj, idx) => {
+          const chosen = quizAnswers[idx];
+          const cardKey = `quiz-${idx}`;
+          const showVi = isViVisible(cardKey);
+
+          const opts = qObj.options.map((opt, oIdx) => {
+            let btnStyle = "bg-white hover:bg-rose-50 border-slate-200 text-slate-800";
+            if (chosen !== undefined) {
+              if (opt.correct) btnStyle = "bg-emerald-100 border-emerald-500 text-emerald-900 font-bold";
+              else if (chosen === oIdx) btnStyle = "bg-rose-100 border-rose-500 text-rose-900";
+            }
+            const labelText = langMode === 'vi' ? opt.vi : (langMode === 'both' ? `${opt.en} (${opt.vi})` : opt.en);
+            return `
+              <button onclick="answerQuiz(${idx}, ${oIdx})" class="w-full text-left p-2.5 rounded-xl border text-xs transition ${btnStyle}">
+                ${labelText}
+              </button>
+            `;
+          }).join('');
+
+          return `
+            <div class="interactive-card p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <div onclick="speakSmart('${qObj.qEn.replace(/'/g, "\\'")}', '${qObj.qVi.replace(/'/g, "\\'")}', this)" class="cursor-pointer flex items-start justify-between">
+                <div>
+                  <span class="text-[11px] font-extrabold text-rose-600 uppercase">
+                    ${langMode === 'vi' ? `Câu hỏi ${idx + 1}` : `Question ${idx + 1}`}
+                  </span>
+                  ${langMode !== 'vi' ? `<p class="text-xs font-bold text-slate-900 mt-0.5">${qObj.qEn}</p>` : ''}
+                  ${showVi ? `<p class="text-xs text-slate-700 font-medium mt-0.5">${qObj.qVi}</p>` : ''}
+                </div>
+                ${renderCardActionButtons({
+                  cardKey,
+                  enSpeech: qObj.qEn,
+                  viSpeech: qObj.qVi
+                })}
+              </div>
+              <div class="space-y-1.5 pt-1">${opts}</div>
+              ${chosen !== undefined ? `
+                <div class="text-[11px] font-semibold text-emerald-800 bg-emerald-50 p-2.5 rounded-lg border border-emerald-200 space-y-1">
+                  ${langMode !== 'vi' ? `<p>${qObj.expEn}</p>` : ''}
+                  ${showVi ? `<p class="text-emerald-700">${qObj.expVi}</p>` : ''}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        body.innerHTML = qHtml;
+      }
+    }
+
+    function readAllVocab() {
+      if (langMode === 'vi') {
+        const textVi = VOCABULARY_LIST.map(v => `${v.id}. ${v.en}, nghĩa là ${v.vi}`).join(". ");
+        speakText(textVi, 'vi');
+      } else {
+        const textEn = VOCABULARY_LIST.map(v => `${v.id}. ${v.en}`).join(". ");
+        speakText(textEn, 'en');
+      }
+    }
+
+    function checkPair(x, y) {
+      const val = 2 * x + y;
+      const box = document.getElementById('pair-feedback');
+      box.classList.remove('hidden');
+      if (val === 5) {
+        box.className = "mt-2.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl";
+        const msgEn = `Yes! (${x}, ${y}) is a solution because 2(${x}) + ${y} = 5.`;
+        const msgVi = `Đúng! Cặp (${x}; ${y}) là một nghiệm vì 2.(${x}) + ${y} = 5.`;
+        box.innerHTML = langMode === 'vi' ? `✅ ${msgVi}` : (langMode === 'both' ? `✅ ${msgEn}<br><span class="text-emerald-700 font-normal">${msgVi}</span>` : `✅ ${msgEn}`);
+        speakSmart(msgEn, msgVi, box);
+      } else {
+        box.className = "mt-2.5 text-xs font-semibold text-rose-800 bg-rose-50 border border-rose-200 p-2.5 rounded-xl";
+        const msgEn = `No! (${x}, ${y}) is not a solution because 2(${x}) + ${y} = ${val}, not 5.`;
+        const msgVi = `Không! Cặp (${x}; ${y}) không phải nghiệm vì 2.(${x}) + ${y} = ${val} ≠ 5.`;
+        box.innerHTML = langMode === 'vi' ? `❌ ${msgVi}` : (langMode === 'both' ? `❌ ${msgEn}<br><span class="text-rose-700 font-normal">${msgVi}</span>` : `❌ ${msgEn}`);
+        speakSmart(msgEn, msgVi, box);
+      }
+    }
+
+    function answerQuiz(qIdx, oIdx) {
+      quizAnswers[qIdx] = oIdx;
+      const qObj = QUIZ_QUESTIONS[qIdx];
+      const chosenOpt = qObj.options[oIdx];
+      renderPanelContent('quiz');
+      if (chosenOpt.correct) {
+        speakSmart(qObj.expEn, qObj.expVi);
+      } else {
+        speakSmart("Not quite. Try again!", "Chưa chính xác. Bạn hãy thử chọn lại nhé!");
+      }
+    }
+
+    // =========================================================================
+    // 4. THREE.JS 3D INTERACTIVE MIND MAP & LIVE COORDINATE PLANE
+    // =========================================================================
+    let scene, camera, renderer, controls, raycaster, mouse;
+    let interactiveMeshes = [];
+    let nodeGroups = {};
+    let floatingParticles = [];
+    let line1Mesh, line2Mesh, intersectionSphere;
+    let labelElements = [];
+
+    let camTargetPos = new THREE.Vector3(0, 8.5, 15.5);
+    let lookAtTarget = new THREE.Vector3(0, 1.2, 0);
+    let isTransitioningCamera = false;
+
+    const ISLAND_CONFIGS = [
+      {
+        id: 'linear',
+        pos: new THREE.Vector3(-5.2, 0.4, -2.5),
+        color: 0xf97316,
+        lightColor: '#fff7ed',
+        accentHex: '#f97316',
+        formula: 'ax + by = c',
+        badgeColor: 'bg-orange-500 text-white'
+      },
+      {
+        id: 'geometry',
+        pos: new THREE.Vector3(5.2, 0.4, -2.5),
+        color: 0x0284c7,
+        lightColor: '#f0f9ff',
+        accentHex: '#0284c7',
+        formula: 'y = m | x = n',
+        badgeColor: 'bg-sky-600 text-white'
+      },
+      {
+        id: 'system',
+        pos: new THREE.Vector3(0, 0.4, 4.6),
+        color: 0x10b981,
+        lightColor: '#ecfdf5',
+        accentHex: '#10b981',
+        formula: '{ ax + by = c',
+        badgeColor: 'bg-emerald-600 text-white'
+      },
+      {
+        id: 'vocab',
+        pos: new THREE.Vector3(0, 0.4, -5.4),
+        color: 0x9333ea,
+        lightColor: '#faf5ff',
+        accentHex: '#9333ea',
+        formula: '11 Math Terms',
+        badgeColor: 'bg-purple-600 text-white'
+      }
+    ];
+
+    function createTextTexture(title, subtitle, bgHex, accentHex) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = bgHex;
+      ctx.beginPath();
+      ctx.roundRect(12, 12, 488, 232, 36);
+      ctx.fill();
+
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = accentHex;
+      ctx.stroke();
+
+      ctx.fillStyle = accentHex;
+      ctx.beginPath();
+      ctx.roundRect(32, 30, 448, 56, 20);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 25px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(title, 256, 58);
+
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 30px "JetBrains Mono", monospace';
+      ctx.fillText(subtitle, 256, 152);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function update3DLanguageVisuals() {
+      // Update 3D floating HTML labels
+      labelElements.forEach(item => {
+        const node = LESSON_NODES[item.nodeId];
+        if (node) {
+          item.el.textContent = langMode === 'vi' ? node.badgeVi : node.badgeEn;
+        }
+      });
+
+      // Update 3D billboard textures on islands
+      ISLAND_CONFIGS.forEach(cfg => {
+        const groupObj = nodeGroups[cfg.id];
+        const node = LESSON_NODES[cfg.id];
+        if (groupObj && groupObj.cardMesh && node) {
+          const title = langMode === 'vi' ? node.cardTitleVi : node.cardTitleEn;
+          const newTex = createTextTexture(title, cfg.formula, cfg.lightColor, cfg.accentHex);
+          if (groupObj.cardMesh.material.map) groupObj.cardMesh.material.map.dispose();
+          groupObj.cardMesh.material.map = newTex;
+          groupObj.cardMesh.material.needsUpdate = true;
+        }
+      });
+    }
+
+    function init3D() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xf0f6fc);
+      scene.fog = new THREE.FogExp2(0xf0f6fc, 0.022);
+
+      camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 200);
+      camera.position.set(0, 8.5, 15.5);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI / 2 - 0.05;
+      controls.minDistance = 5;
+      controls.maxDistance = 32;
+      controls.target.set(0, 1.2, 0);
+
+      controls.addEventListener('start', () => {
+        isTransitioningCamera = false;
+      });
+
+      // Lights
+      scene.add(new THREE.AmbientLight(0xffffff, 0.78));
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.75);
+      dirLight.position.set(12, 22, 14);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 1024;
+      dirLight.shadow.mapSize.height = 1024;
+      scene.add(dirLight);
+
+      const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+      rimLight.position.set(-14, 10, -12);
+      scene.add(rimLight);
+
+      // Graph-paper grid floor
+      const gridHelper = new THREE.GridHelper(44, 44, 0x93c5fd, 0xdbeafe);
+      gridHelper.position.y = -0.02;
+      scene.add(gridHelper);
+
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(60, 60),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -0.04;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      buildCenterStage();
+
+      ISLAND_CONFIGS.forEach(cfg => {
+        const node = LESSON_NODES[cfg.id];
+        createKnowledgeIsland({
+          ...cfg,
+          cardTitle: node.cardTitleEn,
+          cardFormula: cfg.formula,
+          badgeText: node.badgeEn
+        });
+        createBridge(new THREE.Vector3(0, 0.25, 0), new THREE.Vector3(cfg.pos.x, 0.35, cfg.pos.z), cfg.color);
+      });
+
+      // Decorative Floating Math Shapes
+      const shapes = [
+        new THREE.TorusGeometry(0.28, 0.09, 12, 24),
+        new THREE.OctahedronGeometry(0.32),
+        new THREE.BoxGeometry(0.38, 0.38, 0.38)
+      ];
+      const colors = [0xf97316, 0x0284c7, 0x10b981, 0x9333ea, 0xfacc15];
+      for (let i = 0; i < 18; i++) {
+        const mesh = new THREE.Mesh(
+          shapes[i % shapes.length],
+          new THREE.MeshStandardMaterial({ color: colors[i % colors.length], roughness: 0.35 })
+        );
+        const angle = (i / 18) * Math.PI * 2;
+        const radius = 8.5 + (i % 3) * 2.2;
+        mesh.position.set(
+          Math.cos(angle) * radius,
+          1.8 + (i % 4) * 1.1,
+          Math.sin(angle) * radius
+        );
+        scene.add(mesh);
+        floatingParticles.push({
+          mesh,
+          baseY: mesh.position.y,
+          speed: 0.8 + (i % 5) * 0.25,
+          offset: i * 0.7
+        });
+      }
+
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+
+      let pointerDownPos = { x: 0, y: 0 };
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+      });
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+        if (dist < 6) handleCanvasClick(e);
+      });
+
+      window.addEventListener('resize', onWindowResize);
+      updateLiveLines();
+    }
+
+    function buildCenterStage() {
+      const group = new THREE.Group();
+
+      const base = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.7, 3.0, 0.35, 48),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })
+      );
+      base.position.y = 0.18;
+      base.receiveShadow = true;
+      base.userData = { nodeId: 'hub' };
+      group.add(base);
+      interactiveMeshes.push(base);
+
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(2.85, 0.1, 16, 64),
+        new THREE.MeshStandardMaterial({ color: 0x4f46e5, emissive: 0x312e81, emissiveIntensity: 0.25 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.32;
+      group.add(ring);
+
+      const axisMat = new THREE.MeshBasicMaterial({ color: 0x64748b });
+      const xAxis = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.04, 0.04), axisMat);
+      xAxis.position.y = 0.38;
+      group.add(xAxis);
+
+      const zAxis = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 4.6), axisMat);
+      zAxis.position.y = 0.38;
+      group.add(zAxis);
+
+      const line1Geo = new THREE.CylinderGeometry(0.06, 0.06, 4.4, 16);
+      line1Geo.rotateZ(Math.PI / 2);
+      line1Mesh = new THREE.Mesh(line1Geo, new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0284c7, emissiveIntensity: 0.25 }));
+      line1Mesh.position.y = 0.48;
+      group.add(line1Mesh);
+
+      const line2Geo = new THREE.CylinderGeometry(0.06, 0.06, 4.4, 16);
+      line2Geo.rotateZ(Math.PI / 2);
+      line2Mesh = new THREE.Mesh(line2Geo, new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xf97316, emissiveIntensity: 0.25 }));
+      line2Mesh.position.y = 0.54;
+      group.add(line2Mesh);
+
+      intersectionSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 20, 20),
+        new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.4 })
+      );
+      intersectionSphere.position.set(0.5, 0.52, -0.5);
+      group.add(intersectionSphere);
+
+      scene.add(group);
+      nodeGroups['hub'] = group;
+
+      createProjectedLabel('hub', new THREE.Vector3(0, 1.35, 0), LESSON_NODES.hub.badgeEn, 'bg-indigo-600 text-white');
+    }
+
+    function createKnowledgeIsland({ id, pos, color, lightColor, accentHex, cardTitle, cardFormula, badgeText, badgeColor }) {
+      const group = new THREE.Group();
+      group.position.copy(pos);
+
+      const pedestal = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.55, 1.8, 0.4, 36),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 })
+      );
+      pedestal.receiveShadow = true;
+      pedestal.userData = { nodeId: id };
+      group.add(pedestal);
+      interactiveMeshes.push(pedestal);
+
+      const rim = new THREE.Mesh(
+        new THREE.TorusGeometry(1.65, 0.08, 16, 48),
+        new THREE.MeshStandardMaterial({ color: color, emissive: color, emissiveIntensity: 0.2 })
+      );
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 0.18;
+      group.add(rim);
+
+      const tex = createTextTexture(cardTitle, cardFormula, lightColor, accentHex);
+      const cardMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(2.5, 1.25, 0.12),
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.25 })
+      );
+      cardMesh.position.y = 1.35;
+      cardMesh.castShadow = true;
+      cardMesh.userData = { nodeId: id };
+      group.add(cardMesh);
+      interactiveMeshes.push(cardMesh);
+
+      scene.add(group);
+      nodeGroups[id] = { group, cardMesh, baseY: pos.y };
+
+      createProjectedLabel(id, new THREE.Vector3(pos.x, pos.y + 2.45, pos.z), badgeText, badgeColor);
+    }
+
+    function createBridge(start, end, color) {
+      const dist = start.distanceTo(end);
+      const mid = start.clone().add(end).multiplyScalar(0.5);
+      const geo = new THREE.CylinderGeometry(0.06, 0.06, dist - 2.6, 12);
+      geo.rotateX(Math.PI / 2);
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.55 }));
+      mesh.position.copy(mid);
+      mesh.lookAt(end);
+      scene.add(mesh);
+    }
+
+    function createProjectedLabel(nodeId, worldPos, text, colorClasses) {
+      const el = document.createElement('button');
+      el.className = `node-badge px-3 py-1 rounded-full text-xs font-extrabold shadow-md border border-white/60 ${colorClasses}`;
+      el.textContent = text;
+      el.onclick = () => focusNode(nodeId);
+      document.getElementById('labels-layer').appendChild(el);
+      labelElements.push({ el, worldPos, nodeId });
+    }
+
+    function updateProjectedLabels() {
+      const halfW = window.innerWidth / 2;
+      const halfH = window.innerHeight / 2;
+
+      labelElements.forEach(item => {
+        const v = item.worldPos.clone().project(camera);
+        if (v.z > 1) {
+          item.el.style.opacity = '0';
+          item.el.style.pointerEvents = 'none';
+        } else {
+          const x = v.x * halfW + halfW;
+          const y = -v.y * halfH + halfH;
+          item.el.style.left = `${x}px`;
+          item.el.style.top = `${y}px`;
+          item.el.style.opacity = '1';
+          item.el.style.pointerEvents = 'auto';
+        }
+      });
+    }
+
+    function handleCanvasClick(event) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(interactiveMeshes, false);
+
+      if (intersects.length > 0) {
+        const hitNodeId = intersects[0].object.userData.nodeId;
+        if (hitNodeId) focusNode(hitNodeId);
+      }
+    }
+
+    function focusNode(nodeId) {
+      currentNodeId = nodeId;
+      const node = LESSON_NODES[nodeId];
+      if (!node) return;
+
+      if (isPanelMinimized) togglePanelMinimize();
+      renderPanelContent(nodeId);
+
+      camTargetPos.set(node.cameraPos.x, node.cameraPos.y, node.cameraPos.z);
+      lookAtTarget.set(node.targetPos.x, node.targetPos.y, node.targetPos.z);
+      isTransitioningCamera = true;
+
+      if (autoReadEnabled) {
+        if (langMode === 'vi') speakText(node.speechVi, 'vi');
+        else speakText(node.speechEn, 'en');
+      }
+    }
+
+    // =========================================================================
+    // 5. LIVE 3D COORDINATE GRAPH UPDATER
+    // =========================================================================
+    function formatEq(a, b, c) {
+      const partX = a === 0 ? "" : (a === 1 ? "x" : (a === -1 ? "-x" : `${a}x`));
+      let partY = "";
+      if (b !== 0) {
+        if (partX === "") partY = b === 1 ? "y" : (b === -1 ? "-y" : `${b}y`);
+        else partY = b > 0 ? (b === 1 ? " + y" : ` + ${b}y`) : (b === -1 ? " - y" : ` - ${Math.abs(b)}y`);
+      }
+      if (partX === "" && partY === "") return `0 = ${c}`;
+      return `${partX}${partY} = ${c}`;
+    }
+
+    function position3DLine(mesh, a, b, c) {
+      if (a === 0 && b === 0) {
+        mesh.visible = false;
+        return;
+      }
+      mesh.visible = true;
+      const scale = 0.55;
+      const angle = Math.atan2(-a, b);
+      mesh.rotation.y = angle;
+
+      const denom = a * a + b * b;
+      const px = ((a * c) / denom) * scale;
+      const py = ((b * c) / denom) * scale;
+      mesh.position.x = px;
+      mesh.position.z = -py;
+    }
+
+    function updateLiveLines() {
+      const a1 = parseInt(document.getElementById('slider-a1').value, 10);
+      const b1 = parseInt(document.getElementById('slider-b1').value, 10);
+      const c1 = parseInt(document.getElementById('slider-c1').value, 10);
+
+      const a2 = parseInt(document.getElementById('slider-a2').value, 10);
+      const b2 = parseInt(document.getElementById('slider-b2').value, 10);
+      const c2 = parseInt(document.getElementById('slider-c2').value, 10);
+
+      document.getElementById('val-a1').textContent = a1;
+      document.getElementById('val-b1').textContent = b1;
+      document.getElementById('val-c1').textContent = c1;
+      document.getElementById('val-a2').textContent = a2;
+      document.getElementById('val-b2').textContent = b2;
+      document.getElementById('val-c2').textContent = c2;
+
+      document.getElementById('eq1-display').textContent = formatEq(a1, b1, c1);
+      document.getElementById('eq2-display').textContent = formatEq(a2, b2, c2);
+
+      position3DLine(line1Mesh, a1, b1, c1);
+      position3DLine(line2Mesh, a2, b2, c2);
+
+      const D = a1 * b2 - a2 * b1;
+      const Dx = c1 * b2 - c2 * b1;
+      const Dy = a1 * c2 - a2 * c1;
+
+      const badge = document.getElementById('live-relation-badge');
+      const scale = 0.55;
+
+      if (D !== 0) {
+        const ix = Dx / D;
+        const iy = Dy / D;
+        intersectionSphere.visible = true;
+        intersectionSphere.position.set(ix * scale, 0.54, -iy * scale);
+        badge.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800";
+        badge.textContent = langMode === 'vi'
+          ? `Cắt tại (${ix.toFixed(1)}; ${iy.toFixed(1)})`
+          : `Intersect (${ix.toFixed(1)}, ${iy.toFixed(1)})`;
+      } else if (Dx === 0 && Dy === 0) {
+        intersectionSphere.visible = false;
+        badge.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+        badge.textContent = langMode === 'vi' ? "Trùng nhau (Vô số nghiệm)" : "Coincide (∞ Solutions)";
+      } else {
+        intersectionSphere.visible = false;
+        badge.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800";
+        badge.textContent = langMode === 'vi' ? "Song song (Vô nghiệm)" : "Parallel (No Solution)";
+      }
+    }
+
+    function applySpecialLine(type) {
+      camTargetPos.set(0, 7.2, 7.2);
+      lookAtTarget.set(0, 0.4, 0);
+      isTransitioningCamera = true;
+
+      if (type === 'horizontal') {
+        document.getElementById('slider-a1').value = 0;
+        document.getElementById('slider-b1').value = 1;
+        document.getElementById('slider-c1').value = 2;
+        updateLiveLines();
+        speakSmart(
+          "Special case: y equals m is parallel to O x.",
+          "Trường hợp đặc biệt: y bằng m song song với trục O x."
+        );
+      } else {
+        document.getElementById('slider-a1').value = 1;
+        document.getElementById('slider-b1').value = 0;
+        document.getElementById('slider-c1').value = 2;
+        updateLiveLines();
+        speakSmart(
+          "Special case: x equals n is parallel to O y.",
+          "Trường hợp đặc biệt: x bằng n song song với trục O y."
+        );
+      }
+    }
+
+    function setSystemPreset(mode) {
+      camTargetPos.set(0, 7.2, 7.2);
+      lookAtTarget.set(0, 0.4, 0);
+      isTransitioningCamera = true;
+
+      if (mode === 'intersect') {
+        document.getElementById('slider-a1').value = 1;
+        document.getElementById('slider-b1').value = 1;
+        document.getElementById('slider-c1').value = 2;
+        document.getElementById('slider-a2').value = 1;
+        document.getElementById('slider-b2').value = -1;
+        document.getElementById('slider-c2').value = 0;
+        updateLiveLines();
+        speakSmart(
+          "Intersect leads to one solution. The two lines cross at a single point.",
+          "Hai đường thẳng cắt nhau suy ra hệ có một nghiệm duy nhất."
+        );
+      } else if (mode === 'parallel') {
+        document.getElementById('slider-a1').value = 1;
+        document.getElementById('slider-b1').value = -1;
+        document.getElementById('slider-c1').value = 2;
+        document.getElementById('slider-a2').value = 1;
+        document.getElementById('slider-b2').value = -1;
+        document.getElementById('slider-c2').value = -2;
+        updateLiveLines();
+        speakSmart(
+          "Parallel leads to no solution. The two lines never meet.",
+          "Hai đường thẳng song song suy ra hệ vô nghiệm."
+        );
+      } else if (mode === 'coincide') {
+        document.getElementById('slider-a1').value = 1;
+        document.getElementById('slider-b1').value = 1;
+        document.getElementById('slider-c1').value = 2;
+        document.getElementById('slider-a2').value = 2;
+        document.getElementById('slider-b2').value = 2;
+        document.getElementById('slider-c2').value = 4;
+        updateLiveLines();
+        speakSmart(
+          "Coincide leads to infinitely many solutions. Both equations represent the same line.",
+          "Hai đường thẳng trùng nhau suy ra hệ có vô số nghiệm."
+        );
+      }
+    }
+
+    // =========================================================================
+    // 6. ANIMATION LOOP & RESIZE
+    // =========================================================================
+    function onWindowResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      ['linear', 'geometry', 'system', 'vocab'].forEach((id, idx) => {
+        const item = nodeGroups[id];
+        if (item && item.cardMesh) {
+          item.cardMesh.position.y = 1.38 + Math.sin(elapsed * 1.8 + idx) * 0.08;
+          item.cardMesh.lookAt(camera.position.x, item.cardMesh.position.y + item.group.position.y, camera.position.z);
+        }
+      });
+
+      floatingParticles.forEach(p => {
+        p.mesh.position.y = p.baseY + Math.sin(elapsed * p.speed + p.offset) * 0.25;
+        p.mesh.rotation.x += 0.008;
+        p.mesh.rotation.y += 0.012;
+      });
+
+      if (isTransitioningCamera) {
+        camera.position.lerp(camTargetPos, 0.06);
+        controls.target.lerp(lookAtTarget, 0.06);
+        if (camera.position.distanceTo(camTargetPos) < 0.08 && controls.target.distanceTo(lookAtTarget) < 0.08) {
+          isTransitioningCamera = false;
+        }
+      }
+
+      controls.update();
+      updateProjectedLabels();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      initVoices();
+      init3D();
+      setLanguageMode('both');
+      animate();
+    };
+  </script>
+</body>
+</html>
